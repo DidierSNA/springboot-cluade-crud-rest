@@ -26,6 +26,7 @@ Abre http://localhost:8080/swagger-ui.html para probar los endpoints.
 | Base de datos | PostgreSQL 16 (`postgres:16-alpine`) en Colima |
 | Validación | Jakarta Bean Validation |
 | Documentación | springdoc-openapi (Swagger UI) |
+| PDF | OpenPDF 3.0.8 |
 | Monitorización | Spring Boot Actuator |
 | Desarrollo | Spring Boot DevTools |
 
@@ -117,6 +118,8 @@ Ruta base: `/api/customers`
 | `POST` | `/api/customers` | Crea un cliente | 201 + cabecera `Location` | 400, 409 |
 | `PUT` | `/api/customers/{id}` | Actualiza un cliente | 200 | 400, 404, 409 |
 | `DELETE` | `/api/customers/{id}` | Elimina un cliente | 204 | 404 |
+| `GET` | `/api/customers/export/csv` | Descarga todos los clientes en CSV | 200 (`clientes.csv`) | — |
+| `GET` | `/api/customers/{id}/export/pdf` | Ficha del cliente en PDF | 200 (`cliente-{id}.pdf`) | 404 |
 
 ### Modelo de datos
 
@@ -145,6 +148,17 @@ guardan en la base de datos pero no se exponen en la API.
 
 `PUT` reemplaza el cliente completo: los campos opcionales que no se envíen quedan vacíos.
 
+### Exportaciones
+
+- **CSV** (`/api/customers/export/csv`): lista completa ordenada por id, separada por punto y
+  coma y codificada en UTF-8 con BOM, para que Excel la abra con las tildes correctas. Columnas:
+  `ID;Nombre;Apellido;Email;Teléfono;Dirección`. Se descarga como `clientes.csv`. Los valores que
+  contienen `;`, comillas o saltos de línea van entre comillas, y los que empiezan como una fórmula
+  de Excel (`=`, `@`…) se prefijan con `'` para evitar inyección de fórmulas.
+- **PDF** (`/api/customers/{id}/export/pdf`): ficha de un cliente en A4, con cabecera de color,
+  nombre destacado y tabla de datos. Se abre en el navegador (`inline`) como `cliente-{id}.pdf`.
+  Si el cliente no existe, devuelve el mismo 404 en JSON que el resto de la API.
+
 ### Ejemplos con curl
 
 ```bash
@@ -166,6 +180,12 @@ curl -X PUT http://localhost:8080/api/customers/1 \
 
 # Eliminar
 curl -i -X DELETE http://localhost:8080/api/customers/1
+
+# Exportar todos a CSV
+curl -o clientes.csv http://localhost:8080/api/customers/export/csv
+
+# Exportar la ficha de un cliente a PDF
+curl -o cliente-1.pdf http://localhost:8080/api/customers/1/export/pdf
 ```
 
 ## Manejo de errores
@@ -212,6 +232,8 @@ src/main/java/dev/didier/course/cloud/springboot/_3springapi/app
 ├── controllers/CustomerController.java    Endpoints REST
 ├── services/CustomerService.java          Contrato del servicio
 ├── services/impl/CustomerServiceImpl.java Lógica de negocio y transacciones
+├── services/CustomerExportService.java    Contrato de exportación (CSV y PDF)
+├── services/impl/CustomerExportServiceImpl.java  Generación de CSV y PDF
 ├── repositories/CustomerRepository.java   Acceso a datos (JpaRepository)
 ├── models/Customer.java                   Entidad JPA (tabla customers)
 ├── dto/CustomerDto.java                   Record de entrada/salida con validaciones

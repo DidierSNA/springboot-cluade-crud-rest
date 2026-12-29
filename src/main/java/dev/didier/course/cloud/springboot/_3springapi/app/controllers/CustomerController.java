@@ -1,10 +1,15 @@
 package dev.didier.course.cloud.springboot._3springapi.app.controllers;
 
 import dev.didier.course.cloud.springboot._3springapi.app.dto.CustomerDto;
+import dev.didier.course.cloud.springboot._3springapi.app.services.CustomerExportService;
 import dev.didier.course.cloud.springboot._3springapi.app.services.CustomerService;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,10 +24,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/customers")
 public class CustomerController {
 
-    private final CustomerService service;
+    private static final MediaType TEXT_CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
 
-    public CustomerController(CustomerService service) {
+    private final CustomerService service;
+    private final CustomerExportService exportService;
+
+    public CustomerController(CustomerService service, CustomerExportService exportService) {
         this.service = service;
+        this.exportService = exportService;
     }
 
     @GetMapping
@@ -50,5 +59,23 @@ public class CustomerController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/export/csv")
+    public ResponseEntity<byte[]> exportCsv() {
+        return ResponseEntity.ok()
+                .contentType(TEXT_CSV)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("clientes.csv").build().toString())
+                .body(exportService.exportAllToCsv());
+    }
+
+    @GetMapping("/{id}/export/pdf")
+    public ResponseEntity<byte[]> exportPdf(@PathVariable Long id) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline().filename("cliente-" + id + ".pdf").build().toString())
+                .body(exportService.exportToPdf(id));
     }
 }

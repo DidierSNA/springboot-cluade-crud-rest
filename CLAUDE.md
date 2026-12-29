@@ -28,6 +28,8 @@ User-facing docs live in `README.md` (Spanish); keep it in sync when behavior ch
 - Errors return `ProblemDetail` from `GlobalExceptionHandler`: 404 `ResourceNotFoundException`,
   409 `DuplicateResourceException`, 400 validation with an `errors` map (field → message).
 - User-facing messages (validation and exceptions) are written in Spanish.
+- Exports live in `CustomerExportService` (CSV with `;`, UTF-8 BOM, formula-injection guard;
+  PDF with OpenPDF). Keep OpenPDF on 3.0.x: 4.x is compiled for Java 25 and this project uses 21.
 - DTOs exclude audit fields (`createdAt`, `updatedAt`); entities keep an explicit no-args constructor.
 
 ## Available skills
