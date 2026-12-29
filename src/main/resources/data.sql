@@ -1,0 +1,25 @@
+-- Semilla de clientes de ejemplo. Es idempotente: si el email ya existe, no se inserta de nuevo.
+INSERT INTO customers (first_name, last_name, email, phone, address, created_at) VALUES
+('Ana', 'García', 'ana.garcia@example.com', '3001234501', 'Calle 10 # 5-21, Bogotá', NOW()),
+('Carlos', 'Rodríguez', 'carlos.rodriguez@example.com', '3001234502', 'Carrera 7 # 45-10, Bogotá', NOW()),
+('Lucía', 'Martínez', 'lucia.martinez@example.com', '3001234503', 'Avenida 68 # 22-30, Bogotá', NOW()),
+('Javier', 'López', 'javier.lopez@example.com', '3001234504', 'Calle 50 # 30-12, Medellín', NOW()),
+('María', 'Hernández', 'maria.hernandez@example.com', '3001234505', 'Carrera 43A # 1-50, Medellín', NOW()),
+('Andrés', 'Gómez', 'andres.gomez@example.com', '3001234506', 'Calle 5 # 38-25, Cali', NOW()),
+('Valentina', 'Díaz', 'valentina.diaz@example.com', '3001234507', 'Avenida 6N # 25-40, Cali', NOW()),
+('Santiago', 'Torres', 'santiago.torres@example.com', '3001234508', 'Calle 72 # 54-15, Barranquilla', NOW()),
+('Camila', 'Ramírez', 'camila.ramirez@example.com', '3001234509', 'Carrera 53 # 80-10, Barranquilla', NOW()),
+('Sebastián', 'Flores', 'sebastian.flores@example.com', '3001234510', 'Calle 36 # 27-50, Bucaramanga', NOW()),
+('Isabella', 'Vargas', 'isabella.vargas@example.com', '3001234511', 'Carrera 27 # 48-20, Bucaramanga', NOW()),
+('Mateo', 'Castro', 'mateo.castro@example.com', '3001234512', 'Calle 19 # 8-40, Pereira', NOW()),
+('Sofía', 'Ruiz', 'sofia.ruiz@example.com', '3001234513', 'Avenida Santander # 60-15, Manizales', NOW()),
+('Daniel', 'Morales', 'daniel.morales@example.com', '3001234514', 'Calle 30 # 17-35, Cartagena', NOW()),
+('Mariana', 'Ortiz', 'mariana.ortiz@example.com', '3001234515', 'Carrera 2 # 9-80, Santa Marta', NOW()),
+('Nicolás', 'Jiménez', 'nicolas.jimenez@example.com', '3001234516', 'Calle 13 # 4-25, Ibagué', NOW()),
+('Gabriela', 'Silva', 'gabriela.silva@example.com', '3001234517', 'Carrera 5 # 14-60, Neiva', NOW()),
+('Alejandro', 'Rojas', 'alejandro.rojas@example.com', '3001234518', 'Calle 21 # 10-12, Tunja', NOW()),
+('Paula', 'Mendoza', 'paula.mendoza@example.com', '3001234519', 'Avenida 0 # 11-45, Cúcuta', NOW()),
+('Diego', 'Navarro', 'diego.navarro@example.com', '3001234520', 'Carrera 10 # 20-30, Villavicencio', NOW()),
+('Laura', 'Peña', 'laura.pena@example.com', NULL, 'Calle 18 # 25-05, Pasto', NOW()),
+('Felipe', 'Cárdenas', 'felipe.cardenas@example.com', '3001234522', NULL, NOW())
+ON CONFLICT (email) DO NOTHING;

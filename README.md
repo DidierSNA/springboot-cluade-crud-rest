@@ -4,6 +4,17 @@ API REST para gestionar clientes (`Customer`) con Spring Boot, Spring Data JPA y
 Sigue una arquitectura por capas (controlador → servicio → repositorio) con DTOs, mappers
 explícitos y manejo centralizado de errores.
 
+## Inicio rápido
+
+```bash
+cp .env.example .env               # crea tu .env y ajusta la contraseña
+colima start --cpu 2 --memory 2    # arranca Colima (2 CPUs, 2 GB)
+docker-compose up -d               # levanta PostgreSQL con su volumen
+./mvnw -DskipTests spring-boot:run # arranca la API con 22 clientes de ejemplo
+```
+
+Abre http://localhost:8080/swagger-ui.html para probar los endpoints.
+
 ## Tecnologías
 
 | Componente | Versión / detalle |
@@ -12,7 +23,7 @@ explícitos y manejo centralizado de errores.
 | Spring Boot | 4.2.1 |
 | Build | Maven con Maven Wrapper (`./mvnw`) |
 | Persistencia | Spring Data JPA + Hibernate |
-| Base de datos | PostgreSQL |
+| Base de datos | PostgreSQL 16 (`postgres:16-alpine`) en Colima |
 | Validación | Jakarta Bean Validation |
 | Documentación | springdoc-openapi (Swagger UI) |
 | Monitorización | Spring Boot Actuator |
@@ -21,20 +32,34 @@ explícitos y manejo centralizado de errores.
 ## Requisitos
 
 - JDK 21
-- PostgreSQL en ejecución (por defecto en `localhost:5432`)
+- Colima y Docker CLI (o cualquier PostgreSQL en `localhost:5432`)
 - No hace falta instalar Maven: se usa el wrapper incluido
 
 ## Configuración
 
-### Base de datos
+### Base de datos con Colima
 
-Crea la base de datos (por defecto se llama `spring_api`):
+PostgreSQL 16 corre en un contenedor definido en `compose.yaml` (base `spring_api`, puerto
+`5432`). Los datos se guardan en el volumen `spring-api-pgdata`, así que no se pierden al parar
+o recrear el contenedor.
 
 ```bash
-createdb spring_api
+colima start --cpu 2 --memory 2   # máquina virtual con 2 CPUs y 2 GB de RAM
+docker-compose up -d              # levanta PostgreSQL
+docker-compose ps                 # estado del contenedor
+docker-compose down               # lo para (el volumen se conserva)
 ```
 
+El usuario y la contraseña del contenedor se toman del `.env` (`DB_USERNAME`, `DB_PASSWORD`).
+Para borrar todos los datos y empezar de cero: `docker-compose down -v`.
+
 Las tablas se crean y actualizan solas al arrancar (`spring.jpa.hibernate.ddl-auto=update`).
+
+### Datos de ejemplo
+
+`src/main/resources/data.sql` inserta 22 clientes de ejemplo cada vez que arranca la
+aplicación. Es idempotente (`ON CONFLICT (email) DO NOTHING`): no duplica clientes ni pisa los
+que hayas modificado, pero sí vuelve a crear los clientes de ejemplo que hayas borrado.
 
 ### Variables de entorno
 
@@ -56,7 +81,8 @@ DB_USERNAME=postgres
 DB_PASSWORD=tu_contraseña
 ```
 
-El `.env` está en `.gitignore` y **no se sube al repositorio**. Cada persona debe crear el suyo.
+El `.env` está en `.gitignore` y **no se sube al repositorio**. Cada persona crea el suyo a partir
+de `.env.example`, que sí está versionado.
 
 ## Ejecución
 
@@ -64,7 +90,7 @@ El `.env` está en `.gitignore` y **no se sube al repositorio**. Cada persona de
 ./mvnw -DskipTests spring-boot:run
 ```
 
-La aplicación arranca en `http://localhost:8080`.
+PostgreSQL tiene que estar levantado antes (`docker-compose up -d`). La aplicación arranca en `http://localhost:8080`.
 
 | Recurso | URL |
 |---|---|
@@ -117,13 +143,15 @@ guardan en la base de datos pero no se exponen en la API.
 | `phone` | Opcional, máximo 20 caracteres |
 | `address` | Opcional, máximo 255 caracteres |
 
+`PUT` reemplaza el cliente completo: los campos opcionales que no se envíen quedan vacíos.
+
 ### Ejemplos con curl
 
 ```bash
 # Crear
 curl -i -X POST http://localhost:8080/api/customers \
   -H "Content-Type: application/json" \
-  -d '{"firstName":"Ana","lastName":"García","email":"ana.garcia@example.com"}'
+  -d '{"firstName":"Pedro","lastName":"Suárez","email":"pedro.suarez@example.com"}'
 
 # Listar
 curl http://localhost:8080/api/customers
@@ -155,11 +183,9 @@ Cliente no encontrado:
 
 ```json
 {
-  "type": "about:blank",
-  "title": "Recurso no encontrado",
-  "status": 404,
   "detail": "Customer con id 99 no existe",
-  "instance": "/api/customers/99"
+  "status": 404,
+  "title": "Recurso no encontrado"
 }
 ```
 
@@ -168,11 +194,9 @@ incumple varias reglas, los mensajes se separan con `;`.
 
 ```json
 {
-  "type": "about:blank",
-  "title": "Error de validación",
-  "status": 400,
   "detail": "Uno o más campos no son válidos",
-  "instance": "/api/customers",
+  "status": 400,
+  "title": "Error de validación",
   "errors": {
     "firstName": "El nombre es obligatorio",
     "email": "El email no tiene un formato válido"
@@ -193,6 +217,13 @@ src/main/java/dev/didier/course/cloud/springboot/_3springapi/app
 ├── dto/CustomerDto.java                   Record de entrada/salida con validaciones
 ├── mappers/CustomerMapper.java            Conversión entidad ↔ DTO
 └── exceptions/                            Excepciones y manejador global
+
+src/main/resources
+├── application.properties                 Configuración (lee el .env)
+└── data.sql                               Semilla de 22 clientes
+
+compose.yaml                               PostgreSQL 16 con volumen persistente
+.env.example                               Plantilla de variables de entorno
 ```
 
 Responsabilidades de cada capa:
@@ -210,6 +241,14 @@ Responsabilidades de cada capa:
 
 `spring.jpa.open-in-view=false` cierra la sesión de Hibernate al terminar la transacción del
 servicio. Así no se lanzan consultas ocultas desde el controlador ni al generar el JSON.
+
+## Detener el entorno
+
+```bash
+# Ctrl+C en la terminal de la aplicación
+docker-compose down   # para PostgreSQL (los datos se conservan en el volumen)
+colima stop           # apaga la máquina virtual de Colima
+```
 
 ## Desarrollo con Claude Code
 
